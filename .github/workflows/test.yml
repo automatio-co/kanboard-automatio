@@ -1,0 +1,30 @@
+name: Test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        kanboard: [v1.2.60]
+        php: ["8.2", "8.4"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: kanboard/kanboard
+          ref: ${{ matrix.kanboard }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: plugins/Automatio
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+      - run: composer install --no-interaction --no-progress
+      - run: find plugins/Automatio -name '*.php' -print0 | xargs -0 -n1 php -l
+      - run: vendor/bin/phpunit -c tests/units.sqlite.xml plugins/Automatio/Test
